@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { toDecimal } from "@/domain/decimal";
 import { openLot } from "@/domain/lot";
 import {
   compareLotsFifo,
@@ -9,39 +8,23 @@ import {
   compareTransactions,
   LOT_ORDER,
 } from "@/domain/ordering";
-import type { BuyTransaction, SellTransaction } from "@/domain/types";
-
-const AT = Date.UTC(2026, 0, 15);
-
-function buy(
-  id: string,
-  executedAt: number,
-  pricePerUnit = "100",
-): BuyTransaction {
-  return {
-    id,
-    type: "buy",
-    assetId: "bitcoin",
-    executedAt,
-    quantity: toDecimal("1"),
-    pricePerUnit: toDecimal(pricePerUnit),
-    fee: toDecimal("0"),
-  };
-}
-
-function sell(id: string, executedAt: number): SellTransaction {
-  return { ...buy(id, executedAt), type: "sell" };
-}
+import { makeBuy, makeSell } from "@/test/factories";
 
 describe("compareTransactions", () => {
   it("orders transactions by time", () => {
-    const sorted = [buy("b", AT + 1), buy("a", AT)].sort(compareTransactions);
+    const sorted = [
+      makeBuy({ id: "b", day: 2 }),
+      makeBuy({ id: "a", day: 1 }),
+    ].sort(compareTransactions);
 
     expect(sorted.map((transaction) => transaction.id)).toEqual(["a", "b"]);
   });
 
   it("puts a buy before a sell made at the same moment", () => {
-    const sorted = [sell("a", AT), buy("b", AT)].sort(compareTransactions);
+    const sorted = [
+      makeSell({ id: "a", day: 1 }),
+      makeBuy({ id: "b", day: 1 }),
+    ].sort(compareTransactions);
 
     expect(sorted.map((transaction) => transaction.type)).toEqual([
       "buy",
@@ -50,7 +33,10 @@ describe("compareTransactions", () => {
   });
 
   it("breaks remaining ties by id", () => {
-    const sorted = [buy("b", AT), buy("a", AT)].sort(compareTransactions);
+    const sorted = [
+      makeBuy({ id: "b", day: 1 }),
+      makeBuy({ id: "a", day: 1 }),
+    ].sort(compareTransactions);
 
     expect(sorted.map((transaction) => transaction.id)).toEqual(["a", "b"]);
   });
@@ -58,17 +44,19 @@ describe("compareTransactions", () => {
 
 describe("compareLotsFifo", () => {
   it("puts the oldest lot first", () => {
-    const sorted = [openLot(buy("b", AT + 1)), openLot(buy("a", AT))].sort(
-      compareLotsFifo,
-    );
+    const sorted = [
+      openLot(makeBuy({ id: "b", day: 2 })),
+      openLot(makeBuy({ id: "a", day: 1 })),
+    ].sort(compareLotsFifo);
 
     expect(sorted.map((lot) => lot.buyId)).toEqual(["a", "b"]);
   });
 
   it("breaks a tie in time by buy id", () => {
-    const sorted = [openLot(buy("b", AT)), openLot(buy("a", AT))].sort(
-      compareLotsFifo,
-    );
+    const sorted = [
+      openLot(makeBuy({ id: "b", day: 1 })),
+      openLot(makeBuy({ id: "a", day: 1 })),
+    ].sort(compareLotsFifo);
 
     expect(sorted.map((lot) => lot.buyId)).toEqual(["a", "b"]);
   });
@@ -76,9 +64,10 @@ describe("compareLotsFifo", () => {
 
 describe("compareLotsLifo", () => {
   it("puts the newest lot first", () => {
-    const sorted = [openLot(buy("a", AT)), openLot(buy("b", AT + 1))].sort(
-      compareLotsLifo,
-    );
+    const sorted = [
+      openLot(makeBuy({ id: "a", day: 1 })),
+      openLot(makeBuy({ id: "b", day: 2 })),
+    ].sort(compareLotsLifo);
 
     expect(sorted.map((lot) => lot.buyId)).toEqual(["b", "a"]);
   });
@@ -87,9 +76,9 @@ describe("compareLotsLifo", () => {
 describe("compareLotsHifo", () => {
   it("puts the lot with the highest unit cost first", () => {
     const sorted = [
-      openLot(buy("a", AT, "100")),
-      openLot(buy("b", AT + 1, "300")),
-      openLot(buy("c", AT + 2, "200")),
+      openLot(makeBuy({ id: "a", day: 1, price: "100" })),
+      openLot(makeBuy({ id: "b", day: 2, price: "300" })),
+      openLot(makeBuy({ id: "c", day: 3, price: "200" })),
     ].sort(compareLotsHifo);
 
     expect(sorted.map((lot) => lot.buyId)).toEqual(["b", "c", "a"]);
@@ -97,8 +86,8 @@ describe("compareLotsHifo", () => {
 
   it("falls back to the oldest lot when unit costs are equal", () => {
     const sorted = [
-      openLot(buy("b", AT + 1, "100")),
-      openLot(buy("a", AT, "100")),
+      openLot(makeBuy({ id: "b", day: 2 })),
+      openLot(makeBuy({ id: "a", day: 1 })),
     ].sort(compareLotsHifo);
 
     expect(sorted.map((lot) => lot.buyId)).toEqual(["a", "b"]);

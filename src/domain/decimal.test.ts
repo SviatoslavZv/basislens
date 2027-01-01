@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { proportionalShare, toDecimal, ZERO } from "@/domain/decimal";
+import {
+  proportionalShare,
+  sumDecimals,
+  toDecimal,
+  ZERO,
+} from "@/domain/decimal";
 
 describe("decimal", () => {
   it("adds decimals exactly", () => {
@@ -79,5 +84,21 @@ describe("proportionalShare", () => {
     );
 
     expect(first.plus(rest).eq(amount)).toBe(true);
+  });
+});
+
+describe("sumDecimals", () => {
+  it("returns zero for an empty list", () => {
+    expect(sumDecimals([]).eq(ZERO)).toBe(true);
+  });
+
+  it("adds every value exactly", () => {
+    const sum = sumDecimals([
+      toDecimal("0.1"),
+      toDecimal("0.2"),
+      toDecimal("0.000000000000000001"),
+    ]);
+
+    expect(sum.toString()).toBe("0.300000000000000001");
   });
 });

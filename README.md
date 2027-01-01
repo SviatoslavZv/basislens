@@ -49,7 +49,8 @@ src/
 ├── data/        # storage and external APIs
 ├── domain/      # pure calculation logic, no framework imports
 ├── constants/   # site configuration and UI text
-└── lib/         # small shared utilities
+├── lib/         # small shared utilities
+└── test/        # shared test factories, never imported by the app
 ```
 
 Some folders appear as the project moves through its stages.

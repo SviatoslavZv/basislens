@@ -25,6 +25,10 @@ export function toDecimal(value: string): Decimal {
 
 export const ZERO = toDecimal("0");
 
+export function sumDecimals(values: readonly Decimal[]): Decimal {
+  return values.reduce((sum, value) => sum.plus(value), ZERO);
+}
+
 // The part of `amount` that belongs to `part` units out of `quantity` units.
 // The part that takes every remaining unit gets the exact amount, so the
 // pieces of a split always add up to the whole without a rounding gap.

@@ -1,18 +1,16 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import { toDecimal } from "@/domain/decimal";
 import { openLot } from "@/domain/lot";
 import type { BuyTransaction } from "@/domain/types";
+import { dayToTimestamp, makeBuy } from "@/test/factories";
 
-const buy: BuyTransaction = {
+const buy = makeBuy({
   id: "buy-1",
-  type: "buy",
-  assetId: "bitcoin",
-  executedAt: Date.UTC(2026, 0, 15),
-  quantity: toDecimal("0.5"),
-  pricePerUnit: toDecimal("60000.12"),
-  fee: toDecimal("1.5"),
-};
+  day: 15,
+  quantity: "0.5",
+  price: "60000.12",
+  fee: "1.5",
+});
 
 describe("openLot", () => {
   it("includes the fee in the total cost", () => {
@@ -34,7 +32,7 @@ describe("openLot", () => {
 
     expect(lot.buyId).toBe("buy-1");
     expect(lot.assetId).toBe("bitcoin");
-    expect(lot.acquiredAt).toBe(Date.UTC(2026, 0, 15));
+    expect(lot.acquiredAt).toBe(dayToTimestamp(15));
   });
 
   it("accepts only buy transactions", () => {
