@@ -2,19 +2,29 @@ import { describe, expect, it } from "vitest";
 
 import { toDecimal } from "@/domain/decimal";
 import { openLot } from "@/domain/lot";
-import { compareLotsFifo, compareTransactions } from "@/domain/ordering";
+import {
+  compareLotsFifo,
+  compareLotsHifo,
+  compareLotsLifo,
+  compareTransactions,
+  LOT_ORDER,
+} from "@/domain/ordering";
 import type { BuyTransaction, SellTransaction } from "@/domain/types";
 
 const AT = Date.UTC(2026, 0, 15);
 
-function buy(id: string, executedAt: number): BuyTransaction {
+function buy(
+  id: string,
+  executedAt: number,
+  pricePerUnit = "100",
+): BuyTransaction {
   return {
     id,
     type: "buy",
     assetId: "bitcoin",
     executedAt,
     quantity: toDecimal("1"),
-    pricePerUnit: toDecimal("100"),
+    pricePerUnit: toDecimal(pricePerUnit),
     fee: toDecimal("0"),
   };
 }
@@ -61,5 +71,42 @@ describe("compareLotsFifo", () => {
     );
 
     expect(sorted.map((lot) => lot.buyId)).toEqual(["a", "b"]);
+  });
+});
+
+describe("compareLotsLifo", () => {
+  it("puts the newest lot first", () => {
+    const sorted = [openLot(buy("a", AT)), openLot(buy("b", AT + 1))].sort(
+      compareLotsLifo,
+    );
+
+    expect(sorted.map((lot) => lot.buyId)).toEqual(["b", "a"]);
+  });
+});
+
+describe("compareLotsHifo", () => {
+  it("puts the lot with the highest unit cost first", () => {
+    const sorted = [
+      openLot(buy("a", AT, "100")),
+      openLot(buy("b", AT + 1, "300")),
+      openLot(buy("c", AT + 2, "200")),
+    ].sort(compareLotsHifo);
+
+    expect(sorted.map((lot) => lot.buyId)).toEqual(["b", "c", "a"]);
+  });
+
+  it("falls back to the oldest lot when unit costs are equal", () => {
+    const sorted = [
+      openLot(buy("b", AT + 1, "100")),
+      openLot(buy("a", AT, "100")),
+    ].sort(compareLotsHifo);
+
+    expect(sorted.map((lot) => lot.buyId)).toEqual(["a", "b"]);
+  });
+});
+
+describe("LOT_ORDER", () => {
+  it("has a lot order for every cost basis method", () => {
+    expect(Object.keys(LOT_ORDER).sort()).toEqual(["fifo", "hifo", "lifo"]);
   });
 });

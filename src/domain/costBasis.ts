@@ -1,7 +1,12 @@
 import { proportionalShare, ZERO } from "@/domain/decimal";
 import { openLot } from "@/domain/lot";
-import { compareLotsFifo, compareTransactions } from "@/domain/ordering";
+import {
+  compareLotsFifo,
+  compareTransactions,
+  LOT_ORDER,
+} from "@/domain/ordering";
 import type {
+  CostBasisMethod,
   CostBasisResult,
   Disposal,
   Issue,
@@ -17,9 +22,14 @@ type SellOutcome = {
   readonly issue: Issue | null;
 };
 
-// Matches one sell against the open lots of its asset, oldest first.
-function applySell(lots: readonly Lot[], sell: SellTransaction): SellOutcome {
-  const orderedLots = [...lots].sort(compareLotsFifo);
+// Matches one sell against the open lots of its asset, in the order the
+// cost basis method sets.
+function applySell(
+  lots: readonly Lot[],
+  sell: SellTransaction,
+  method: CostBasisMethod,
+): SellOutcome {
+  const orderedLots = [...lots].sort(LOT_ORDER[method]);
   const remainingLots: Lot[] = [];
   const disposals: Disposal[] = [];
 
@@ -89,6 +99,7 @@ function applySell(lots: readonly Lot[], sell: SellTransaction): SellOutcome {
 
 export function calculateCostBasis(
   transactions: readonly Transaction[],
+  method: CostBasisMethod,
 ): CostBasisResult {
   const lotsByAsset = new Map<string, readonly Lot[]>();
   const disposals: Disposal[] = [];
@@ -102,7 +113,7 @@ export function calculateCostBasis(
         lotsByAsset.set(transaction.assetId, [...lots, openLot(transaction)]);
         break;
       case "sell": {
-        const outcome = applySell(lots, transaction);
+        const outcome = applySell(lots, transaction, method);
         lotsByAsset.set(transaction.assetId, outcome.lots);
         disposals.push(...outcome.disposals);
         if (outcome.issue) {
@@ -115,6 +126,8 @@ export function calculateCostBasis(
     }
   }
 
+  // Open lots are listed oldest first whatever the method, so the list reads
+  // the same way on every screen.
   const openLots = [...lotsByAsset.values()].flat().sort(compareLotsFifo);
 
   return { openLots, disposals, issues };

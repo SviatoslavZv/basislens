@@ -38,9 +38,9 @@ function sell(input: TradeInput): SellTransaction {
   return { ...buy(input), type: "sell" };
 }
 
-describe("calculateCostBasis", () => {
+describe("calculateCostBasis with FIFO", () => {
   it("returns empty results for no transactions", () => {
-    const result = calculateCostBasis([]);
+    const result = calculateCostBasis([], "fifo");
 
     expect(result.openLots).toEqual([]);
     expect(result.disposals).toEqual([]);
@@ -48,9 +48,10 @@ describe("calculateCostBasis", () => {
   });
 
   it("keeps a buy as an open lot", () => {
-    const result = calculateCostBasis([
-      buy({ id: "b1", day: 1, quantity: "2", price: "100" }),
-    ]);
+    const result = calculateCostBasis(
+      [buy({ id: "b1", day: 1, quantity: "2", price: "100" })],
+      "fifo",
+    );
 
     expect(result.openLots).toHaveLength(1);
     expect(result.openLots[0]?.remainingQuantity.eq("2")).toBe(true);
@@ -58,10 +59,13 @@ describe("calculateCostBasis", () => {
   });
 
   it("takes a proportional share of the lot cost for a partial sell", () => {
-    const result = calculateCostBasis([
-      buy({ id: "b1", day: 1, quantity: "4", price: "100", fee: "4" }),
-      sell({ id: "s1", day: 2, quantity: "1", price: "150" }),
-    ]);
+    const result = calculateCostBasis(
+      [
+        buy({ id: "b1", day: 1, quantity: "4", price: "100", fee: "4" }),
+        sell({ id: "s1", day: 2, quantity: "1", price: "150" }),
+      ],
+      "fifo",
+    );
 
     const [disposal] = result.disposals;
     const [lot] = result.openLots;
@@ -74,11 +78,14 @@ describe("calculateCostBasis", () => {
   });
 
   it("sells the oldest lot first and splits a sell across lots", () => {
-    const result = calculateCostBasis([
-      buy({ id: "b2", day: 2, quantity: "1", price: "200" }),
-      buy({ id: "b1", day: 1, quantity: "1", price: "100" }),
-      sell({ id: "s1", day: 3, quantity: "1.5", price: "300" }),
-    ]);
+    const result = calculateCostBasis(
+      [
+        buy({ id: "b2", day: 2, quantity: "1", price: "200" }),
+        buy({ id: "b1", day: 1, quantity: "1", price: "100" }),
+        sell({ id: "s1", day: 3, quantity: "1.5", price: "300" }),
+      ],
+      "fifo",
+    );
 
     expect(result.disposals.map((disposal) => disposal.buyId)).toEqual([
       "b1",
@@ -91,18 +98,21 @@ describe("calculateCostBasis", () => {
   });
 
   it("uses up a lot's cost exactly, even when it cannot be split evenly", () => {
-    const result = calculateCostBasis([
-      // Cost 3 × 33.333333 + 0.000001 = 100; a third of it never ends.
-      buy({
-        id: "b1",
-        day: 1,
-        quantity: "3",
-        price: "33.333333",
-        fee: "0.000001",
-      }),
-      sell({ id: "s1", day: 2, quantity: "1", price: "50" }),
-      sell({ id: "s2", day: 3, quantity: "2", price: "50" }),
-    ]);
+    const result = calculateCostBasis(
+      [
+        // Cost 3 × 33.333333 + 0.000001 = 100; a third of it never ends.
+        buy({
+          id: "b1",
+          day: 1,
+          quantity: "3",
+          price: "33.333333",
+          fee: "0.000001",
+        }),
+        sell({ id: "s1", day: 2, quantity: "1", price: "50" }),
+        sell({ id: "s2", day: 3, quantity: "2", price: "50" }),
+      ],
+      "fifo",
+    );
 
     const totalCostBasis = result.disposals.reduce(
       (sum, disposal) => sum.plus(disposal.costBasis),
@@ -117,11 +127,14 @@ describe("calculateCostBasis", () => {
   });
 
   it("lowers the proceeds by the sell fee and splits it between lots", () => {
-    const result = calculateCostBasis([
-      buy({ id: "b1", day: 1, quantity: "1", price: "100" }),
-      buy({ id: "b2", day: 2, quantity: "2", price: "100" }),
-      sell({ id: "s1", day: 3, quantity: "3", price: "200", fee: "10" }),
-    ]);
+    const result = calculateCostBasis(
+      [
+        buy({ id: "b1", day: 1, quantity: "1", price: "100" }),
+        buy({ id: "b2", day: 2, quantity: "2", price: "100" }),
+        sell({ id: "s1", day: 3, quantity: "3", price: "200", fee: "10" }),
+      ],
+      "fifo",
+    );
 
     const [first, second] = result.disposals;
 
@@ -133,10 +146,13 @@ describe("calculateCostBasis", () => {
   });
 
   it("lets a sell use a buy made at the same moment", () => {
-    const result = calculateCostBasis([
-      sell({ id: "s1", day: 1, quantity: "1", price: "100" }),
-      buy({ id: "b1", day: 1, quantity: "1", price: "90" }),
-    ]);
+    const result = calculateCostBasis(
+      [
+        sell({ id: "s1", day: 1, quantity: "1", price: "100" }),
+        buy({ id: "b1", day: 1, quantity: "1", price: "90" }),
+      ],
+      "fifo",
+    );
 
     expect(result.issues).toEqual([]);
     expect(result.disposals).toHaveLength(1);
@@ -150,17 +166,20 @@ describe("calculateCostBasis", () => {
       buy({ id: "b3", day: 3, quantity: "1", price: "140" }),
     ];
 
-    const forward = calculateCostBasis(transactions);
-    const backward = calculateCostBasis([...transactions].reverse());
+    const forward = calculateCostBasis(transactions, "fifo");
+    const backward = calculateCostBasis([...transactions].reverse(), "fifo");
 
     expect(JSON.stringify(backward)).toBe(JSON.stringify(forward));
   });
 
   it("reports the part of a sell that has no lots instead of guessing", () => {
-    const result = calculateCostBasis([
-      buy({ id: "b1", day: 1, quantity: "1", price: "100" }),
-      sell({ id: "s1", day: 2, quantity: "1.5", price: "200" }),
-    ]);
+    const result = calculateCostBasis(
+      [
+        buy({ id: "b1", day: 1, quantity: "1", price: "100" }),
+        sell({ id: "s1", day: 2, quantity: "1.5", price: "200" }),
+      ],
+      "fifo",
+    );
 
     expect(result.disposals).toHaveLength(1);
     expect(result.disposals[0]?.quantity.eq("1")).toBe(true);
@@ -170,16 +189,19 @@ describe("calculateCostBasis", () => {
   });
 
   it("keeps lots of different assets apart", () => {
-    const result = calculateCostBasis([
-      buy({ id: "b1", day: 1, quantity: "1", price: "100" }),
-      sell({
-        id: "s1",
-        day: 2,
-        quantity: "1",
-        price: "10",
-        assetId: "ethereum",
-      }),
-    ]);
+    const result = calculateCostBasis(
+      [
+        buy({ id: "b1", day: 1, quantity: "1", price: "100" }),
+        sell({
+          id: "s1",
+          day: 2,
+          quantity: "1",
+          price: "10",
+          assetId: "ethereum",
+        }),
+      ],
+      "fifo",
+    );
 
     expect(result.disposals).toEqual([]);
     expect(result.issues[0]?.assetId).toBe("ethereum");
@@ -187,10 +209,13 @@ describe("calculateCostBasis", () => {
   });
 
   it("links every disposal to its sell and its lot", () => {
-    const result = calculateCostBasis([
-      buy({ id: "b1", day: 1, quantity: "1", price: "100" }),
-      sell({ id: "s1", day: 5, quantity: "1", price: "150" }),
-    ]);
+    const result = calculateCostBasis(
+      [
+        buy({ id: "b1", day: 1, quantity: "1", price: "100" }),
+        sell({ id: "s1", day: 5, quantity: "1", price: "150" }),
+      ],
+      "fifo",
+    );
 
     expect(result.disposals[0]).toMatchObject({
       sellId: "s1",
@@ -199,5 +224,57 @@ describe("calculateCostBasis", () => {
       acquiredAt: toTimestamp(1),
       disposedAt: toTimestamp(5),
     });
+  });
+});
+
+describe("calculateCostBasis with LIFO and HIFO", () => {
+  const transactions = [
+    buy({ id: "b1", day: 1, quantity: "1", price: "100" }),
+    buy({ id: "b2", day: 2, quantity: "1", price: "300" }),
+    buy({ id: "b3", day: 3, quantity: "1", price: "200" }),
+    sell({ id: "s1", day: 4, quantity: "1", price: "250" }),
+  ];
+
+  it("sells the newest lot first with LIFO", () => {
+    const result = calculateCostBasis(transactions, "lifo");
+
+    expect(result.disposals[0]?.buyId).toBe("b3");
+  });
+
+  it("sells the lot with the highest unit cost first with HIFO", () => {
+    const result = calculateCostBasis(transactions, "hifo");
+
+    expect(result.disposals[0]?.buyId).toBe("b2");
+  });
+
+  it("counts the buy fee in the unit cost HIFO compares", () => {
+    const result = calculateCostBasis(
+      [
+        buy({ id: "b1", day: 1, quantity: "1", price: "100", fee: "50" }),
+        buy({ id: "b2", day: 2, quantity: "1", price: "120" }),
+        sell({ id: "s1", day: 3, quantity: "1", price: "200" }),
+      ],
+      "hifo",
+    );
+
+    // 100 + 50 = 150 per unit beats 120 per unit.
+    expect(result.disposals[0]?.buyId).toBe("b1");
+  });
+
+  it("uses the full cost of every lot once everything is sold", () => {
+    const sellAll = [
+      ...transactions.slice(0, 3),
+      sell({ id: "s1", day: 4, quantity: "3", price: "250" }),
+    ];
+
+    for (const method of ["fifo", "lifo", "hifo"] as const) {
+      const result = calculateCostBasis(sellAll, method);
+      const totalCostBasis = result.disposals.reduce(
+        (sum, disposal) => sum.plus(disposal.costBasis),
+        ZERO,
+      );
+
+      expect(totalCostBasis.eq("600")).toBe(true);
+    }
   });
 });
