@@ -1,4 +1,4 @@
-import { proportionalShare, ZERO } from "@/domain/decimal";
+import { proportionalShare, sumDecimals, ZERO } from "@/domain/decimal";
 import { openLot } from "@/domain/lot";
 import {
   compareLotsFifo,
@@ -33,11 +33,25 @@ function applySell(
   const remainingLots: Lot[] = [];
   const disposals: Disposal[] = [];
 
-  // The sell fee lowers the proceeds (ADR 0005, rule 2).
-  let remainingQuantity = sell.quantity;
-  let remainingProceeds = sell.quantity
-    .times(sell.pricePerUnit)
-    .minus(sell.fee);
+  // How much of the sell the lots can cover is known before matching starts.
+  const availableQuantity = sumDecimals(
+    lots.map((lot) => lot.remainingQuantity),
+  );
+  const matchedQuantity = sell.quantity.lt(availableQuantity)
+    ? sell.quantity
+    : availableQuantity;
+  const missingQuantity = sell.quantity.minus(matchedQuantity);
+
+  // The sell fee lowers the proceeds (ADR 0005, rule 2). The matched part
+  // gets its share once, before the lots are taken, so the total proceeds
+  // are the same whatever order the method takes the lots in.
+  const netProceeds = sell.quantity.times(sell.pricePerUnit).minus(sell.fee);
+  let remainingQuantity = matchedQuantity;
+  let remainingProceeds = proportionalShare(
+    netProceeds,
+    sell.quantity,
+    matchedQuantity,
+  );
 
   for (const lot of orderedLots) {
     if (remainingQuantity.eq(ZERO)) {
@@ -85,12 +99,12 @@ function applySell(
 
   // Not enough lots: the missing part is reported, never guessed
   // (ADR 0005, rule 6).
-  const issue: Issue | null = remainingQuantity.gt(ZERO)
+  const issue: Issue | null = missingQuantity.gt(ZERO)
     ? {
         type: "insufficient-lots",
         sellId: sell.id,
         assetId: sell.assetId,
-        missingQuantity: remainingQuantity,
+        missingQuantity,
       }
     : null;
 

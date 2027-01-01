@@ -46,7 +46,10 @@ Findings:
    second, and the result does not depend on the order of rows in a file.
 6. **Not enough lots**: the covered part becomes disposals as usual. The
    missing quantity becomes an `insufficient-lots` issue. The engine never
-   assumes a zero cost basis on its own.
+   assumes a zero cost basis on its own. The covered part gets its share of
+   the net proceeds once, before any lot is taken, so the total does not
+   depend on the method (added 2027-01-01 after the property-based tests
+   found a difference in the last digit).
 7. **Holding period**: long-term when the disposal happens after the
    one-year anniversary of the acquisition date, with dates taken in UTC.
 8. **Scope**: one portfolio is one wallet or account. Several wallets and

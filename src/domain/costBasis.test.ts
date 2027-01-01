@@ -157,6 +157,38 @@ describe("calculateCostBasis with FIFO", () => {
     expect(result.issues[0]?.missingQuantity.eq("0.5")).toBe(true);
   });
 
+  it("gives the matched part of a sell the same proceeds with every method", () => {
+    // Found by the property-based tests: when lots cover only part of a sell,
+    // the proceeds used to depend on the order the lots were taken in.
+    const transactions = [
+      makeBuy({ id: "b1", day: 1, quantity: "3.01685508", price: "0.01" }),
+      makeBuy({
+        id: "b2",
+        day: 1,
+        quantity: "0.00000028",
+        price: "0.01",
+        fee: "0.01",
+      }),
+      makeSell({
+        id: "s1",
+        day: 1,
+        quantity: "5.21296174",
+        price: "0.01",
+        fee: "0.05",
+      }),
+    ];
+
+    const proceeds = (["fifo", "lifo", "hifo"] as const).map((method) =>
+      sumDecimals(
+        calculateCostBasis(transactions, method).disposals.map(
+          (disposal) => disposal.proceeds,
+        ),
+      ).toString(),
+    );
+
+    expect(new Set(proceeds).size).toBe(1);
+  });
+
   it("keeps lots of different assets apart", () => {
     const result = calculateCostBasis(
       [
