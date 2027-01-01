@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { toDecimal, ZERO } from "@/domain/decimal";
+import { proportionalShare, toDecimal, ZERO } from "@/domain/decimal";
 
 describe("decimal", () => {
   it("adds decimals exactly", () => {
@@ -47,5 +47,37 @@ describe("decimal", () => {
 
   it("exposes zero as a shared constant", () => {
     expect(ZERO.eq("0")).toBe(true);
+  });
+});
+
+describe("proportionalShare", () => {
+  it("returns the share of the amount for part of the quantity", () => {
+    const share = proportionalShare(
+      toDecimal("100"),
+      toDecimal("4"),
+      toDecimal("1"),
+    );
+
+    expect(share.eq("25")).toBe(true);
+  });
+
+  it("returns the exact amount when the part is the whole quantity", () => {
+    const amount = toDecimal("100").div("3");
+
+    expect(proportionalShare(amount, toDecimal("1"), toDecimal("1"))).toBe(
+      amount,
+    );
+  });
+
+  it("splits without a rounding gap when the last part takes the rest", () => {
+    const amount = toDecimal("100");
+    const first = proportionalShare(amount, toDecimal("3"), toDecimal("1"));
+    const rest = proportionalShare(
+      amount.minus(first),
+      toDecimal("2"),
+      toDecimal("2"),
+    );
+
+    expect(first.plus(rest).eq(amount)).toBe(true);
   });
 });

@@ -24,3 +24,18 @@ export function toDecimal(value: string): Decimal {
 }
 
 export const ZERO = toDecimal("0");
+
+// The part of `amount` that belongs to `part` units out of `quantity` units.
+// The part that takes every remaining unit gets the exact amount, so the
+// pieces of a split always add up to the whole without a rounding gap.
+export function proportionalShare(
+  amount: Decimal,
+  quantity: Decimal,
+  part: Decimal,
+): Decimal {
+  if (part.eq(quantity)) {
+    return amount;
+  }
+
+  return amount.times(part).div(quantity);
+}
