@@ -35,9 +35,9 @@ Ideas outside the current scope are tracked in [ROADMAP.md](ROADMAP.md).
 
 ## Tech stack
 
-**Now:** Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS v4, shadcn/ui (Radix), next-themes, big.js, Vitest, fast-check, ESLint, Prettier, GitHub Actions, Vercel.
+**Now:** Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS v4, shadcn/ui (Radix), next-themes, big.js, Dexie (IndexedDB), Zod, Vitest, fast-check, ESLint, Prettier, GitHub Actions, Vercel.
 
-**Planned:** Dexie (IndexedDB), Zod, TanStack Query and Table, Playwright, axe.
+**Planned:** TanStack Query and Table, Playwright, axe.
 
 ## Project structure
 
