@@ -1,3 +1,4 @@
+import type { AssetId } from "@/domain/assetId";
 import { toDecimal } from "@/domain/decimal";
 import type {
   BuyTransaction,
@@ -14,15 +15,15 @@ export type TradeInput = {
   readonly quantity?: string;
   readonly price?: string;
   readonly fee?: string;
-  readonly assetId?: string;
+  readonly assetId?: AssetId;
 };
 
 const DEFAULT_TRADE = {
   quantity: "1",
   price: "100",
   fee: "0",
-  assetId: "bitcoin",
-} as const;
+  assetId: "coingecko:bitcoin",
+} as const satisfies Required<Omit<TradeInput, "id" | "day">>;
 
 // Day numbers keep tests readable: day 1 is 1 January 2026, 00:00 UTC.
 export function dayToTimestamp(day: number): Timestamp {

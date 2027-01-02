@@ -1,5 +1,6 @@
 import * as fc from "fast-check";
 
+import type { AssetId } from "@/domain/assetId";
 import { toDecimal } from "@/domain/decimal";
 import type { CostBasisMethod, Transaction } from "@/domain/types";
 import { makeBuy, makeSell } from "@/test/factories";
@@ -14,7 +15,10 @@ export const COST_BASIS_METHODS = [
   "hifo",
 ] as const satisfies readonly CostBasisMethod[];
 
-const ASSET_IDS = ["bitcoin", "ethereum"] as const;
+const ASSET_IDS = [
+  "coingecko:bitcoin",
+  "coingecko:ethereum",
+] as const satisfies readonly AssetId[];
 const DAYS_IN_RANGE = 60;
 const MAX_TRANSACTIONS = 30;
 

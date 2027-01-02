@@ -31,7 +31,7 @@ describe("openLot", () => {
     const lot = openLot(buy);
 
     expect(lot.buyId).toBe("buy-1");
-    expect(lot.assetId).toBe("bitcoin");
+    expect(lot.assetId).toBe("coingecko:bitcoin");
     expect(lot.acquiredAt).toBe(dayToTimestamp(15));
   });
 

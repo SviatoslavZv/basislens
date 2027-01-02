@@ -198,15 +198,15 @@ describe("calculateCostBasis with FIFO", () => {
           day: 2,
           quantity: "1",
           price: "10",
-          assetId: "ethereum",
+          assetId: "coingecko:ethereum",
         }),
       ],
       "fifo",
     );
 
     expect(result.disposals).toEqual([]);
-    expect(result.issues[0]?.assetId).toBe("ethereum");
-    expect(result.openLots[0]?.assetId).toBe("bitcoin");
+    expect(result.issues[0]?.assetId).toBe("coingecko:ethereum");
+    expect(result.openLots[0]?.assetId).toBe("coingecko:bitcoin");
   });
 
   it("links every disposal to its sell and its lot", () => {
@@ -221,7 +221,7 @@ describe("calculateCostBasis with FIFO", () => {
     expect(result.disposals[0]).toMatchObject({
       sellId: "s1",
       buyId: "b1",
-      assetId: "bitcoin",
+      assetId: "coingecko:bitcoin",
       acquiredAt: dayToTimestamp(1),
       disposedAt: dayToTimestamp(5),
     });

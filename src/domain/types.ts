@@ -1,3 +1,4 @@
+import type { AssetId } from "@/domain/assetId";
 import type { Decimal } from "@/domain/decimal";
 
 // Milliseconds since the Unix epoch, always UTC. Time zones exist only in
@@ -8,7 +9,7 @@ export type CostBasisMethod = "fifo" | "lifo" | "hifo";
 
 type TransactionBase = {
   readonly id: string;
-  readonly assetId: string;
+  readonly assetId: AssetId;
   readonly executedAt: Timestamp;
   readonly quantity: Decimal;
   readonly pricePerUnit: Decimal;
@@ -24,7 +25,7 @@ export type Transaction = BuyTransaction | SellTransaction;
 // the last sold piece takes the exact remainder and no digits are lost.
 export type Lot = {
   readonly buyId: string;
-  readonly assetId: string;
+  readonly assetId: AssetId;
   readonly acquiredAt: Timestamp;
   readonly quantity: Decimal;
   readonly totalCost: Decimal;
@@ -37,7 +38,7 @@ export type Lot = {
 export type Disposal = {
   readonly sellId: string;
   readonly buyId: string;
-  readonly assetId: string;
+  readonly assetId: AssetId;
   readonly acquiredAt: Timestamp;
   readonly disposedAt: Timestamp;
   readonly quantity: Decimal;
@@ -48,7 +49,7 @@ export type Disposal = {
 export type Issue = {
   readonly type: "insufficient-lots";
   readonly sellId: string;
-  readonly assetId: string;
+  readonly assetId: AssetId;
   readonly missingQuantity: Decimal;
 };
 

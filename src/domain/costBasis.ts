@@ -1,3 +1,4 @@
+import type { AssetId } from "@/domain/assetId";
 import { proportionalShare, sumDecimals, ZERO } from "@/domain/decimal";
 import { openLot } from "@/domain/lot";
 import {
@@ -115,7 +116,7 @@ export function calculateCostBasis(
   transactions: readonly Transaction[],
   method: CostBasisMethod,
 ): CostBasisResult {
-  const lotsByAsset = new Map<string, readonly Lot[]>();
+  const lotsByAsset = new Map<AssetId, readonly Lot[]>();
   const disposals: Disposal[] = [];
   const issues: Issue[] = [];
 
