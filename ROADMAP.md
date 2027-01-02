@@ -8,6 +8,7 @@ Ideas that are intentionally outside the current scope. They are written down he
 - Exchange presets for CSV import (Coinbase, Kraken, Binance)
 - Wallets and accounts, transfers between them
 - EUR and GBP display currencies
+- A second price provider behind `PriceProvider` (CoinPaprika is the candidate: no key, one year of daily history)
 - Offline support (PWA) and a command palette
 - Guides such as "FIFO vs HIFO explained" and pages for individual assets
 - Web Worker for parsing and calculations, virtualized tables — only after measurements show a real need
