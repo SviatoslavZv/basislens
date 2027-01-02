@@ -52,6 +52,10 @@ Findings:
    found a difference in the last digit).
 7. **Holding period**: long-term when the disposal happens after the
    one-year anniversary of the acquisition date, with dates taken in UTC.
+   Precisely, the first long-term day is one year after the day after the
+   acquisition, so buys on 28 and 29 February 2024 both become long-term on
+   1 March 2025, and a buy on 28 February 2015 sold on 29 February 2016 is
+   still short-term (added 2027-01-02).
 8. **Scope**: one portfolio is one wallet or account. Several wallets and
    transfers between them stay in the roadmap.
 
