@@ -65,9 +65,15 @@ export function restoreTransaction(
   });
 }
 
-// Removes the whole database. The next query opens a new, empty one.
+// Clears every table in one transaction. Deleting the whole database would
+// leave open live queries showing the old rows; clearing lets them, in this
+// tab and in others, show the empty portfolio at once.
 export function deleteAllData(
   database: Database,
 ): Promise<StorageResult<void>> {
-  return runStorageOperation(() => database.delete({ disableAutoOpen: false }));
+  return runStorageOperation(() =>
+    database.transaction("rw", database.tables, async () => {
+      await Promise.all(database.tables.map((table) => table.clear()));
+    }),
+  );
 }

@@ -76,8 +76,11 @@ open tabs that run different versions of the app.
 17. **Deleting a trade** can be undone by adding the same record back from
     memory; there is no soft-delete flag that every query would have to
     filter.
-18. **`deleteAllData()`** removes the whole database; a settings screen will
-    call it. The JSON backup stays in stage 2.
+18. **`deleteAllData()`** removes all the user's data; a settings screen will
+    call it. The JSON backup stays in stage 2. It clears every table in one
+    transaction instead of deleting the database, because open live queries
+    do not notice a deleted database and would keep showing the old rows
+    (changed 2027-01-02 after a test of live queries).
 
 ### Sample portfolio
 

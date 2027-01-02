@@ -137,6 +137,7 @@ describe("transaction repository", () => {
 
   it("deletes all data and keeps the database usable", async () => {
     await addTransaction(database, makeBuy({ id: "buy-1", day: 1 }), NOW);
+    await database.settings.put({ key: "costBasisMethod", value: "fifo" });
 
     await expect(deleteAllData(database)).resolves.toEqual({
       ok: true,
@@ -144,6 +145,12 @@ describe("transaction repository", () => {
     });
 
     await expect(loadedIds()).resolves.toEqual([]);
+    await expect(database.settings.count()).resolves.toBe(0);
+
+    unwrap(
+      await addTransaction(database, makeBuy({ id: "buy-2", day: 2 }), NOW),
+    );
+    await expect(loadedIds()).resolves.toEqual(["buy-2"]);
   });
 
   it("reports an unavailable database instead of throwing", async () => {
